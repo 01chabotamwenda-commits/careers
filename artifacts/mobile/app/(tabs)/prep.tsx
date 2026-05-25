@@ -74,11 +74,12 @@ export default function PrepScreen() {
   const bottomPad = Platform.OS === 'web' ? 72 : insets.bottom + 56;
 
   const [section, setSection] = useState<PrepSection>('letters');
+  const [headerHeight, setHeaderHeight] = useState(0);
 
   return (
     <View style={[s.screen, { paddingTop: topPad }]}>
       {/* Header */}
-      <View style={s.headerArea}>
+      <View style={s.headerArea} onLayout={e => setHeaderHeight(e.nativeEvent.layout.height + topPad)}>
         <Text style={s.pageTitle}>Career Prep</Text>
         <Text style={s.pageSubtitle}>Write winning letters · Ace your interviews</Text>
         <View style={s.toggle}>
@@ -101,11 +102,14 @@ export default function PrepScreen() {
         </View>
       </View>
 
-      {section === 'letters' ? (
+      {/* Both sections stay mounted — only the active one is visible.
+          This preserves all interview state when the user switches tabs. */}
+      <View style={[{ flex: 1 }, section !== 'letters' && { display: 'none' as const }]}>
         <LettersSection bottomPad={bottomPad} colors={colors} profile={profile} docs={docs} />
-      ) : (
-        <InterviewSection bottomPad={bottomPad} colors={colors} profile={profile} applications={applications} docs={docs} />
-      )}
+      </View>
+      <View style={[{ flex: 1 }, section !== 'interview' && { display: 'none' as const }]}>
+        <InterviewSection bottomPad={bottomPad} colors={colors} profile={profile} applications={applications} docs={docs} headerHeight={headerHeight} />
+      </View>
     </View>
   );
 }
@@ -323,12 +327,14 @@ function InterviewSection({
   profile,
   applications,
   docs,
+  headerHeight,
 }: {
   bottomPad: number;
   colors: ReturnType<typeof useColors>;
   profile: ReturnType<typeof useApp>['profile'];
   applications: ReturnType<typeof useApp>['applications'];
   docs: ReturnType<typeof useApp>['docs'];
+  headerHeight: number;
 }) {
   const s = styles(colors);
   const { updateApplication } = useApp();
@@ -668,7 +674,7 @@ function InterviewSection({
   if (stage === 'interviewing' && selected) {
     const progress = questions.length > 0 ? (currentIdx / questions.length) * 100 : 0;
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={topPadForKAV()}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
         <View style={s.interviewHeader}>
           <View style={{ flex: 1 }}>
             <Text style={s.interviewCompanyChip}>{selected.name} · {selected.role}</Text>
@@ -852,10 +858,6 @@ function InterviewSection({
   }
 
   return null;
-}
-
-function topPadForKAV() {
-  return Platform.OS === 'ios' ? 120 : 0;
 }
 
 function scoreColor(score: number, colors: ReturnType<typeof useColors>) {
