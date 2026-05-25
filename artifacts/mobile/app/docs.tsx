@@ -51,7 +51,7 @@ const CATEGORY_COLORS: Record<DocCategory, { bg: string; icon: string; border: s
   'Other': { bg: 'rgba(255,255,255,0.08)', icon: 'rgba(255,255,255,0.6)', border: 'rgba(255,255,255,0.15)' },
 };
 
-const DOCS_DIR = Platform.OS !== 'web' ? `${FileSystem.Paths.document.uri}career-compass-docs/` : null;
+const DOCS_DIR = Platform.OS !== 'web' ? `${FileSystem.documentDirectory}career-compass-docs/` : null;
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
