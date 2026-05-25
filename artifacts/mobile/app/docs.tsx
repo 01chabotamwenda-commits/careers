@@ -128,9 +128,7 @@ export default function DocsScreen() {
       if (DOCS_DIR && asset.uri !== localUri) {
         try {
           await FileSystem.copyAsync({ from: asset.uri, to: localUri });
-        } catch (copyErr) {
-          console.warn('File copy failed, falling back to asset URI:', copyErr);
-          // Fallback: use asset URI directly if copy fails
+        } catch {
           localUri = asset.uri;
         }
       }
@@ -144,66 +142,96 @@ export default function DocsScreen() {
       });
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('Saved!', `"${asset.name}" added to your document library.`);
+      Alert.alert('Saved!', `"${asset.name}" added to your library. Scanning for details…`);
 
-      if (DOCS_DIR) {
-        FileSystem.readAsStringAsync(localUri, { encoding: 'base64' })
-          .then(async base64 => {
-            return aiService.extractContent({
-              fileContent: base64,
-              contentType: asset.mimeType ?? 'application/octet-stream',
-              category,
-            }).catch(() => null);
-          })
-          .then(async data => {
-            if (!data?.extractedText) return;
-            await updateDoc(stored.id, { extractedText: data.extractedText });
-
-            if (category === 'CV / Resume' && profile) {
-              try {
-                const parsed = await aiService.parseProfileFromCv({ cvContent: data.extractedText });
-
-                const mergedFields = [...(profile.profileFields ?? [])];
-                const existingLabels = new Set(mergedFields.map(f => f.label.toLowerCase()));
-                for (const pf of (parsed.profileFields ?? [])) {
-                  if (pf.label?.trim() && pf.value?.trim() && !existingLabels.has(pf.label.toLowerCase())) {
-                    mergedFields.push({ id: `cv_${Date.now()}_${mergedFields.length}`, label: pf.label.trim(), value: pf.value.trim() });
-                  }
-                }
-
-                await updateProfile({
-                  ...profile,
-                  displayName: parsed.displayName || profile.displayName,
-                  currentDegree: parsed.currentDegree || profile.currentDegree,
-                  institution: parsed.institution || profile.institution,
-                  yearOfStudy: parsed.yearOfStudy || profile.yearOfStudy,
-                  skills: parsed.skills || profile.skills,
-                  city: parsed.city || profile.city,
-                  preferredIndustries: parsed.preferredIndustries || profile.preferredIndustries,
-                  careerGoals: parsed.careerGoals || profile.careerGoals,
-                  portfolioUrl: parsed.portfolioUrl || profile.portfolioUrl,
-                  profileFields: mergedFields,
-                });
-
-                const filled = [
-                  parsed.displayName && 'Name',
-                  parsed.currentDegree && 'Degree',
-                  parsed.institution && 'Institution',
-                  parsed.skills && 'Skills',
-                  parsed.city && 'City',
-                  parsed.careerGoals && 'Career goals',
-                ].filter(Boolean);
-                if (filled.length > 0) {
-                  Alert.alert(
-                    'Profile auto-filled from CV',
-                    `Your profile was updated with: ${filled.join(', ')}.`,
-                  );
-                }
-              } catch {}
+      // Run AI extraction in background — always attempt regardless of copy outcome
+      void (async () => {
+        try {
+          // Try localUri first, fall back to the original asset URI
+          let base64: string | null = null;
+          try {
+            base64 = await FileSystem.readAsStringAsync(localUri, { encoding: 'base64' });
+          } catch {
+            if (asset.uri !== localUri) {
+              base64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: 'base64' }).catch(() => null);
             }
-          })
-          .catch(() => {});
-      }
+          }
+          if (!base64) return;
+
+          const data = await aiService.extractContent({
+            fileContent: base64,
+            contentType: asset.mimeType ?? 'application/octet-stream',
+            category,
+          });
+          if (!data?.extractedText) return;
+
+          await updateDoc(stored.id, { extractedText: data.extractedText });
+
+          // Auto-fill profile from documents that contain personal/academic credentials
+          const PROFILE_FILLABLE: DocCategory[] = [
+            'CV / Resume',
+            'Academic Transcript',
+            'Reference Letter',
+            'Certificate',
+          ];
+          if (PROFILE_FILLABLE.includes(category) && profile) {
+            try {
+              // Prefer rawText (fuller content) for parsing; fall back to the summary
+              const textForParsing = (data as any).rawText || data.extractedText;
+              const parsed = await aiService.parseProfileFromCv({ cvContent: textForParsing });
+
+              // Merge new profileFields without overwriting existing ones
+              const mergedFields = [...(profile.profileFields ?? [])];
+              const existingLabels = new Set(mergedFields.map(f => f.label.toLowerCase()));
+              const newFields = Array.isArray(parsed.profileFields)
+                ? (parsed.profileFields as Array<{ label?: string; value?: string }>)
+                : [];
+              for (const pf of newFields) {
+                if (pf.label?.trim() && pf.value?.trim() && !existingLabels.has(pf.label.toLowerCase())) {
+                  mergedFields.push({
+                    id: `doc_${Date.now()}_${mergedFields.length}`,
+                    label: pf.label.trim(),
+                    value: pf.value.trim(),
+                  });
+                }
+              }
+
+              // Only fill blank profile fields — never overwrite what the user set
+              const isBlank = (v: string | undefined | null) => !v || v === 'You';
+              const updates: Partial<typeof profile> = { profileFields: mergedFields };
+              if (isBlank(profile.displayName) && parsed.displayName) updates.displayName = parsed.displayName as string;
+              if (isBlank(profile.currentDegree) && parsed.currentDegree) updates.currentDegree = parsed.currentDegree as string;
+              if (isBlank(profile.institution) && parsed.institution) updates.institution = parsed.institution as string;
+              if (isBlank(profile.yearOfStudy) && parsed.yearOfStudy) updates.yearOfStudy = parsed.yearOfStudy as string;
+              if (isBlank(profile.skills) && parsed.skills) updates.skills = parsed.skills as string;
+              if (isBlank(profile.city) && parsed.city) updates.city = parsed.city as string;
+              if (isBlank(profile.preferredIndustries) && parsed.preferredIndustries) updates.preferredIndustries = parsed.preferredIndustries as string;
+              if (isBlank(profile.careerGoals) && parsed.careerGoals) updates.careerGoals = parsed.careerGoals as string;
+              if (isBlank(profile.portfolioUrl) && parsed.portfolioUrl) updates.portfolioUrl = parsed.portfolioUrl as string;
+
+              await updateProfile({ ...profile, ...updates });
+
+              const filled = [
+                updates.displayName && 'Name',
+                updates.currentDegree && 'Degree',
+                updates.institution && 'Institution',
+                updates.skills && 'Skills',
+                updates.city && 'City',
+                updates.careerGoals && 'Career goals',
+                mergedFields.length > (profile.profileFields?.length ?? 0) && 'Extra details',
+              ].filter(Boolean);
+
+              if (filled.length > 0) {
+                Alert.alert(
+                  'Profile updated',
+                  `Extracted from "${asset.name}": ${filled.join(', ')}.`,
+                );
+              }
+            } catch {}
+          }
+        } catch {}
+      })();
+
     } catch (err: any) {
       Alert.alert('Save Failed', err?.message ?? 'Something went wrong. Please try again.');
     } finally {
