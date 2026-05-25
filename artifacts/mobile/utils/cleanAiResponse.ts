@@ -6,6 +6,9 @@ export function cleanAiResponse(text: string): string {
   if (!text) return '';
 
   let cleaned = text
+    // Strip PARTIAL_PROFILE / PROFILE_COMPLETE markers appended by the backend
+    .replace(/PARTIAL_PROFILE:[\s\S]*$/m, '')
+    .replace(/PROFILE_COMPLETE:[\s\S]*$/m, '')
     // Remove markdown bold (**text**)
     .replace(/\*\*(.+?)\*\*/g, '$1')
     // Remove markdown italic (*text*)

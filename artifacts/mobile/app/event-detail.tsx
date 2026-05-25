@@ -90,6 +90,8 @@ const QUICK_PROMPTS = [
 
 function cleanAiResponse(text: string): string {
   return text
+    .replace(/PARTIAL_PROFILE:[\s\S]*$/m, '')
+    .replace(/PROFILE_COMPLETE:[\s\S]*$/m, '')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/\*(.*?)\*/g, '$1')
     .replace(/^#+\s*/gm, '')
