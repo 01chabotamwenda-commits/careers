@@ -1,0 +1,111 @@
+
+Name		
+author
+mwendachabota0-ux
+hdshhshdsj
+0259d97
+ · 
+8 hours ago
+.github/workflows
+Restore APK build sources, add README, and prepare repository for rem…
+3 days ago
+artifacts
+hdshhshdsj
+8 hours ago
+attached_assets
+Reduce excessive AI calls to prevent hitting rate limits
+3 days ago
+lets try this
+feat: deploy hybrid AI service with embeddings and automatic fallbacks
+yesterday
+lib
+Initial commit
+last week
+scripts
+Initial commit
+last week
+supabase
+hdshhshdsj
+8 hours ago
+.gitignore
+Initial commit
+last week
+.npmrc
+Initial commit
+last week
+.replit
+Add GitHub workflow to build an Android APK
+4 days ago
+.replitignore
+Initial commit
+last week
+AI-SERVICE-BACKUP-REFERENCE.md
+backup: AI service configuration reference (May 24, 2026)
+10 hours ago
+APP-UPGRADE-PLAN.md
+fix: add missing AIServiceError import in edge function
+yesterday
+BACKEND_ARCHITECTURE.md
+fix: add missing AIServiceError import in edge function
+yesterday
+BUG-FIXES-SUMMARY.md
+feat: implement database schema and API routes
+15 hours ago
+COMPLETION-SUMMARY.md
+docs: add completion summary and edge function reference
+yesterday
+DEPLOYMENT-GUIDE.md
+docs: add comprehensive deployment and feature guides
+yesterday
+EDGE-FUNCTION-REFERENCE.md
+docs: add completion summary and edge function reference
+yesterday
+FEATURE-EXAMPLES.md
+docs: add comprehensive deployment and feature guides
+yesterday
+IMPLEMENTATION-GUIDE.md
+fix: comprehensive AI service and profile updates
+yesterday
+README-FIXES.md
+docs: add final readme with deployment checklist
+yesterday
+README.md
+Restore APK build sources, add README, and prepare repository for rem…
+3 days ago
+edge-function-ai-service.ts
+fix: replace gemini-1.5-flash with gemini-2.5-flash
+17 hours ago
+edge-function-complete.ts
+fix: replace gemini-1.5-flash with gemini-2.5-flash
+17 hours ago
+list-and-test-models.js
+bbbbbbbbbbbbbbbbbb
+2 days ago
+package.json
+Initial commit
+last week
+plan.md
+feat: add hybrid AI functions with embeddings and fallback support
+2 days ago
+pnpm-lock.yaml
+Update project dependencies to latest versions
+4 days ago
+pnpm-workspace.yaml
+Initial commit
+last week
+replit.md
+Initial commit
+last week
+test-2.5-flash.js
+chore: trigger mobile app rebuild with action parameter included
+13 hours ago
+test-embeddings.js
+bbbbbbbbbbbbbbbbbb
+2 days ago
+test-gemini.js
+bbbbbbbbbbbbbbbbbb
+2 days ago
+tsconfig.base.json
+Initial commit
+last week
+tsconfig.json
